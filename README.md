@@ -50,9 +50,24 @@ PostgreSQL хранит данные в томе `pgdata`. При штатном
 
 1. Создайте PostgreSQL, доступную по сети с Vercel, с отдельной базой или ролью для проекта. Возьмите строку подключения с параметрами TLS от провайдера.
 2. На доверенной машине с Python 3.12 установите зависимости командой `python -m pip install -r requirements.txt`. Задайте `DATABASE_URL` в окружении и из корня выполните `python -m alembic -c backend/alembic.ini upgrade head`. Если провайдер выдаёт прямой и пуловый адреса, для миграции используйте прямой.
-3. Импортируйте **корень репозитория** в Vercel. Используйте пресет FastAPI из `vercel.json` и выберите Node.js 22 для сборки. Оставьте Output Directory без ручного переопределения. Команда сборки помещает Vite-ресурсы в `public/`, а `app.py` предоставляет FastAPI и направляет корневой URL на `/index.html`. [Руководство Vercel по статическим ресурсам FastAPI](https://vercel.com/docs/frameworks/backend/fastapi#serving-frontend-and-static-assets)
+3. Импортируйте **корень репозитория** в Vercel. Используйте пресет FastAPI из `vercel.json` и выберите Node.js 22 для сборки. Оставьте Output Directory без ручного переопределения. Команда сборки помещает Vite-ресурсы в `public/`. Vercel отдаёт этот `index.html` по адресу `/` через внутреннее правило, а `app.py` предоставляет FastAPI для запросов `/api/*`. [Руководство Vercel по статическим ресурсам FastAPI](https://vercel.com/docs/frameworks/backend/fastapi#serving-frontend-and-static-assets)
 4. В переменных нужного окружения Vercel задайте `DATABASE_URL` и `GAME_PASSWORD`. Для Preview используйте отдельную PostgreSQL. Переменные `POSTGRES_*` относятся к локальному Docker.
 5. После публикации откройте `/api/health`, затем главную страницу. На экране входа нужен только пароль. Для Swagger и прямых HTTP-запросов логин Basic Auth — `owner`. Регион функции имеет смысл выбирать рядом с базой. Один запрос симуляции использует лимит функции, заданный в `vercel.json`. [Ограничения функций Vercel](https://vercel.com/docs/functions/configuring-functions)
+
+### Миграция через Neon SQL Editor
+
+Для новой базы Neon шаг 2 можно выполнить через [`neon_migration.sql`](neon_migration.sql). Python для этого способа не нужен.
+
+1. Откройте **SQL Editor** в консоли Neon и выберите ветку и базу, к которым будет подключаться Vercel. Используйте роль с правом создавать объекты в схеме `public`. [Документация Neon](https://neon.com/faqs)
+2. Вставьте весь файл от `BEGIN;` до `COMMIT;` и нажмите **Run**. Скрипт рассчитан на первое применение в этой базе. Если объект с тем же именем уже существует, транзакция завершится ошибкой, а предыдущие данные сохранятся.
+3. После успешного выполнения запустите в том же редакторе отдельный запрос.
+
+   ```sql
+   SELECT version_num FROM public.alembic_version;
+   SELECT count(*) AS products FROM public.products;
+   ```
+
+   Ожидаемые результаты для новой базы — `0001_initial` и `18`. Теперь можно настроить `DATABASE_URL` в Vercel для выбранной ветки и базы.
 
 ## Игровая экономика
 
