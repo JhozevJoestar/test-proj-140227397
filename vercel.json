@@ -1,14 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "fastapi",
-  "buildCommand": "npm --prefix frontend install --no-audit --no-fund && npm --prefix frontend run build -- --outDir ../public --emptyOutDir",
-  "rewrites": [
-    { "source": "/", "destination": "/index.html" }
-  ],
+  "buildCommand": "npm --prefix frontend install --no-audit --no-fund && npm --prefix frontend run build",
   "functions": {
     "app.py": {
       "maxDuration": 120,
-      "excludeFiles": "frontend/{node_modules,src,dist}/**"
+      "includeFiles": "frontend/dist/**",
+      "excludeFiles": "frontend/{node_modules,src}/**"
     }
   }
 }
